@@ -6,6 +6,9 @@ Simplified imports for clinical transformer models and tokenizers.
 
 # ── vnBERT (primary API) ─────────────────────────────────────────────
 from clinical_transformer.vnbert import (
+    TemporalCollator,
+    vnBertForSurvival,
+    smooth_cindex_loss,
     vnBertPretrainedModel,
     vnBertPretrainedModelForMVP,
     vnBertTokenizer,
@@ -25,6 +28,9 @@ from clinical_transformer._legacy.training.ClinicalTransformerMIL.modeling impor
 # Export the main interfaces
 __all__ = [
     # vnBERT components (primary)
+    "TemporalCollator",
+    "vnBertForSurvival",
+    "smooth_cindex_loss",
     "vnBertPretrainedModel",
     "vnBertPretrainedModelForMVP",
     "vnBertTokenizer",

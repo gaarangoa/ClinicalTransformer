@@ -10,6 +10,7 @@ from transformers.modeling_outputs import BaseModelOutput
 from transformers.utils import ModelOutput
 
 from clinical_transformer.vnbert.dataset import MaskedTokenDataset
+from clinical_transformer.vnbert.temporal import TimeEmbeddings
 from clinical_transformer.utils.config import Config
 
 import pickle
@@ -68,6 +69,10 @@ class CTEmbeddings(torch.nn.Module):
         self.token_ln = torch.nn.LayerNorm(config.hidden_size)
         self.value_ln = torch.nn.LayerNorm(config.hidden_size)
         self.final_ln = torch.nn.LayerNorm(config.hidden_size)
+        self.time_embeddings = (
+            TimeEmbeddings(config.hidden_size)
+            if getattr(config, "use_time_embeddings", False) else None
+        )
 
     def forward(self, **kwargs):
         # padding mask
@@ -86,7 +91,13 @@ class CTEmbeddings(torch.nn.Module):
         token_emb = self.token_ln(token_embeddings)
         value_emb = self.value_ln(value_embeddings)
 
-        embeddings = (token_emb + value_emb) * self.scaling
+        embeddings = token_emb + value_emb
+        times, end_times = kwargs.get("times"), kwargs.get("end_times")
+        if times is not None or end_times is not None:
+            if self.time_embeddings is None:
+                raise ValueError("Set use_time_embeddings=True to supply times or end_times")
+            embeddings = embeddings + self.time_embeddings(tokens, times, end_times)
+        embeddings = embeddings * self.scaling
         embeddings = self.final_ln(embeddings)
 
         return embeddings, padding_mask
@@ -105,7 +116,7 @@ class nBERTPretrainedModel(BertPreTrainedModel):
         
         self.post_init()
 
-    def forward(self, tokens, values, **kwargs):
+    def forward(self, tokens, values, times=None, end_times=None, **kwargs):
         """
         Forward pass through the base nBERT model.
         
@@ -114,6 +125,8 @@ class nBERTPretrainedModel(BertPreTrainedModel):
                 Shape: (batch_size, sequence_length)
             values (torch.FloatTensor): Input values corresponding to tokens. 
                 Shape: (batch_size, sequence_length)
+            times: Optional signed offsets matching tokens. NaN means undated.
+            end_times: Optional interval end offsets with the same convention.
             output_hidden_states (bool, optional): Whether to return hidden 
                 states for all layers.
             output_attentions (bool, optional): Whether to return attention 
@@ -152,8 +165,9 @@ class nBERTPretrainedModel(BertPreTrainedModel):
         )
 
         # Get embeddings and apply ONLY padding mask (not masked positions)
-        embeddings, _ = self.embedder(tokens=tokens,
-                                      values=values_for_embedding)
+        embeddings, _ = self.embedder(
+            tokens=tokens, values=values_for_embedding, times=times, end_times=end_times
+        )
 
         # Precompute padding expansion once for reuse across layers
         padding_expanded = padding_mask.unsqueeze(-1).type_as(embeddings)
@@ -197,11 +211,16 @@ class nBERTPretrainedModel(BertPreTrainedModel):
                 output_attentions=output_attentions
             )
 
-            if output_attentions:
-                hidden_state, attention_weights = layer_outputs
-                all_attentions = all_attentions + (attention_weights,)
+            # BertLayer returns a tuple in Transformers 4 and a tensor in 5.
+            # Indexing a tensor here would broadcast patient zero to the batch.
+            if torch.is_tensor(layer_outputs):
+                hidden_state = layer_outputs
+                # Tensor-only layers do not return per-layer attention weights.
+                all_attentions = None
             else:
                 hidden_state = layer_outputs[0]
+                if output_attentions:
+                    all_attentions += (layer_outputs[1],)
 
             # Zero out padding positions
             hidden_state = padding_expanded * hidden_state
@@ -243,7 +262,7 @@ class nBertPretrainedModelForMaskingValuePrediction(nBERTPretrainedModel):
         
         self.post_init()
 
-    def forward(self, tokens, values, **kwargs):
+    def forward(self, tokens, values, times=None, end_times=None, **kwargs):
         """
         Forward pass through the nBERT model for masking value prediction.
         
@@ -252,6 +271,8 @@ class nBertPretrainedModelForMaskingValuePrediction(nBERTPretrainedModel):
                 Shape: (batch_size, sequence_length)
             values (torch.FloatTensor): Input values corresponding to tokens. 
                 Shape: (batch_size, sequence_length)
+            times: Optional signed offsets matching tokens. NaN means undated.
+            end_times: Optional interval end offsets with the same convention.
             output_hidden_states (bool, optional): Whether to return hidden 
                 states for all layers.
             output_attentions (bool, optional): Whether to return attention 
@@ -274,6 +295,8 @@ class nBertPretrainedModelForMaskingValuePrediction(nBERTPretrainedModel):
         outputs = super().forward(
             tokens=tokens,
             values=values,
+            times=times,
+            end_times=end_times,
             **kwargs
         )
         
@@ -337,6 +360,8 @@ class LightningTrainerModel(lightning.LightningModule):
         out = self.forward(
             tokens=tokens,
             values=values,
+            times=batch.get("times"),
+            end_times=batch.get("end_times"),
             output_last_hidden_state=True,
             return_dict=True
         )

@@ -58,6 +58,12 @@ with torch.inference_mode():
     )
 ```
 
+## Longitudinal observations
+
+vnBERT accepts optional observation times and interval endpoints. See the
+[longitudinal tutorial](docs/vnbert/temporal.md) for variable-length batches,
+masked value pretraining and fine-tuning a patient-level survival ranker.
+
 ## Training Pipeline
 
 The full vnBERT pipeline has five steps:

@@ -11,11 +11,13 @@ Quick start::
     )
 """
 
+from clinical_transformer.vnbert.temporal import TemporalCollator
 from clinical_transformer.vnbert.modeling import (
     nBERTPretrainedModel as vnBertPretrainedModel,
     nBertPretrainedModelForMaskingValuePrediction as vnBertPretrainedModelForMVP,
     LightningTrainerModel,
 )
+from clinical_transformer.vnbert.survival import vnBertForSurvival, smooth_cindex_loss
 from clinical_transformer.vnbert.tokenizer import Tokenizer as vnBertTokenizer
 from clinical_transformer.vnbert.tokenizer_tabular import TokenizerTabular as vnBertTokenizerTabular
 from clinical_transformer.vnbert.dataset import (
@@ -26,6 +28,9 @@ from clinical_transformer.vnbert.dataset import (
 )
 
 __all__ = [
+    "TemporalCollator",
+    "vnBertForSurvival",
+    "smooth_cindex_loss",
     "vnBertPretrainedModel",
     "vnBertPretrainedModelForMVP",
     "LightningTrainerModel",
