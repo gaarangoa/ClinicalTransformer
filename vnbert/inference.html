@@ -19,7 +19,7 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Troubleshooting" href="../reference/troubleshooting.html" />
+    <link rel="next" title="Longitudinal observations and survival ranking" href="temporal.html" />
     <link rel="prev" title="Step 4: Release the Model" href="release-model.html" /> 
 </head>
 
@@ -185,6 +185,13 @@
 <li class="toctree-l2"><a class="reference internal" href="#what-to-do-with-embeddings">What to Do with Embeddings</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="temporal.html">Longitudinal observations and survival ranking</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="temporal.html#represent-a-timeline">Represent a timeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="temporal.html#pretrain-with-masked-values">Pretrain with masked values</a></li>
+<li class="toctree-l2"><a class="reference internal" href="temporal.html#transfer-the-encoder-to-survival-ranking">Transfer the encoder to survival ranking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="temporal.html#compatibility">Compatibility</a></li>
+</ul>
+</li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
@@ -246,12 +253,12 @@
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">clinical_transformer</span><span class="w"> </span><span class="kn">import</span> <span class="n">vnBertPretrainedModelForMVP</span><span class="p">,</span> <span class="n">vnBertTokenizerTabular</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 
-<span class="n">device</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">&quot;cuda:0&quot;</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="k">else</span> <span class="s2">&quot;cpu&quot;</span><span class="p">)</span>
+<span class="n">device</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"cuda:0"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
 
-<span class="n">model_path</span> <span class="o">=</span> <span class="s2">&quot;/path/to/model_hub/&quot;</span>
+<span class="n">model_path</span> <span class="o">=</span> <span class="s2">"/path/to/model_hub/"</span>
 <span class="n">tokenizer</span> <span class="o">=</span> <span class="n">vnBertTokenizerTabular</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">model_path</span><span class="p">)</span>
 <span class="n">model</span> <span class="o">=</span> <span class="n">vnBertPretrainedModelForMVP</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
-    <span class="n">model_path</span><span class="p">,</span> <span class="n">attn_implementation</span><span class="o">=</span><span class="s2">&quot;sdpa&quot;</span>
+    <span class="n">model_path</span><span class="p">,</span> <span class="n">attn_implementation</span><span class="o">=</span><span class="s2">"sdpa"</span>
 <span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
 <span class="n">model</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
 </pre></div>
@@ -262,13 +269,13 @@
 <p>Each sample is a dictionary mapping feature names to values. The feature names <strong>must match</strong> those used during tokenizer fitting in <a class="reference internal" href="build-dataset.html"><span class="doc">Step 1: Build the Dataset</span></a>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">sample_data</span> <span class="o">=</span> <span class="p">[</span>
     <span class="p">{</span>
-        <span class="s2">&quot;Cancer_type&quot;</span><span class="p">:</span> <span class="s2">&quot;NSCLC&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;Drug_class&quot;</span><span class="p">:</span> <span class="s2">&quot;PD1&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;Age&quot;</span><span class="p">:</span> <span class="mf">65.0</span><span class="p">,</span>
-        <span class="s2">&quot;BMI&quot;</span><span class="p">:</span> <span class="mf">24.5</span><span class="p">,</span>
-        <span class="s2">&quot;NLR&quot;</span><span class="p">:</span> <span class="mf">3.2</span><span class="p">,</span>
-        <span class="s2">&quot;TMB&quot;</span><span class="p">:</span> <span class="mf">12.0</span><span class="p">,</span>
-        <span class="s2">&quot;Sex&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+        <span class="s2">"Cancer_type"</span><span class="p">:</span> <span class="s2">"NSCLC"</span><span class="p">,</span>
+        <span class="s2">"Drug_class"</span><span class="p">:</span> <span class="s2">"PD1"</span><span class="p">,</span>
+        <span class="s2">"Age"</span><span class="p">:</span> <span class="mf">65.0</span><span class="p">,</span>
+        <span class="s2">"BMI"</span><span class="p">:</span> <span class="mf">24.5</span><span class="p">,</span>
+        <span class="s2">"NLR"</span><span class="p">:</span> <span class="mf">3.2</span><span class="p">,</span>
+        <span class="s2">"TMB"</span><span class="p">:</span> <span class="mf">12.0</span><span class="p">,</span>
+        <span class="s2">"Sex"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
     <span class="p">},</span>
     <span class="c1"># Add more samples...</span>
 <span class="p">]</span>
@@ -282,16 +289,16 @@
     <span class="n">sample_data</span><span class="p">,</span>
     <span class="n">return_attention_mask</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
     <span class="n">return_minmax_values</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-    <span class="n">return_tensors</span><span class="o">=</span><span class="s2">&quot;pt&quot;</span><span class="p">,</span>
+    <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">,</span>
 <span class="p">)</span>
 
 <span class="c1"># Prepend CLS token (token_id=2, value=1.0)</span>
-<span class="n">batch_size</span> <span class="o">=</span> <span class="n">processed</span><span class="p">[</span><span class="s2">&quot;input_ids&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">batch_size</span> <span class="o">=</span> <span class="n">processed</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 <span class="n">cls_tokens</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="n">batch_size</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="mi">2</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">)</span>
 <span class="n">cls_values</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="n">batch_size</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="mf">1.0</span><span class="p">)</span>
 
-<span class="n">tokens</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">cls_tokens</span><span class="p">,</span> <span class="n">processed</span><span class="p">[</span><span class="s2">&quot;input_ids&quot;</span><span class="p">]],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
-<span class="n">values</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">cls_values</span><span class="p">,</span> <span class="n">processed</span><span class="p">[</span><span class="s2">&quot;minmax_values&quot;</span><span class="p">]],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+<span class="n">tokens</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">cls_tokens</span><span class="p">,</span> <span class="n">processed</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">]],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+<span class="n">values</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">cls_values</span><span class="p">,</span> <span class="n">processed</span><span class="p">[</span><span class="s2">"minmax_values"</span><span class="p">]],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
 
 <span class="c1"># Forward pass</span>
 <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
@@ -337,12 +344,12 @@
         <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">encoded</span><span class="p">[</span><span class="s2">&quot;input_ids&quot;</span><span class="p">])</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">encoded</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">])</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">idx</span><span class="p">):</span>
         <span class="k">return</span> <span class="p">(</span>
-            <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">encoded</span><span class="p">[</span><span class="s2">&quot;input_ids&quot;</span><span class="p">][</span><span class="n">idx</span><span class="p">]),</span>
-            <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">encoded</span><span class="p">[</span><span class="s2">&quot;minmax_values&quot;</span><span class="p">][</span><span class="n">idx</span><span class="p">]),</span>
+            <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">encoded</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">][</span><span class="n">idx</span><span class="p">]),</span>
+            <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">encoded</span><span class="p">[</span><span class="s2">"minmax_values"</span><span class="p">][</span><span class="n">idx</span><span class="p">]),</span>
         <span class="p">)</span>
 
 
@@ -371,7 +378,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="n">all_embeddings</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span><span class="n">all_embeddings</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Final embeddings shape: </span><span class="si">{</span><span class="n">all_embeddings</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Final embeddings shape: </span><span class="si">{</span><span class="n">all_embeddings</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
@@ -392,7 +399,7 @@
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="release-model.html" class="btn btn-neutral float-left" title="Step 4: Release the Model" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="../reference/troubleshooting.html" class="btn btn-neutral float-right" title="Troubleshooting" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="temporal.html" class="btn btn-neutral float-right" title="Longitudinal observations and survival ranking" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

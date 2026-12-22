@@ -183,6 +183,13 @@
 <li class="toctree-l2"><a class="reference internal" href="../vnbert/inference.html#what-to-do-with-embeddings">What to Do with Embeddings</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="../vnbert/temporal.html">Longitudinal observations and survival ranking</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../vnbert/temporal.html#represent-a-timeline">Represent a timeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../vnbert/temporal.html#pretrain-with-masked-values">Pretrain with masked values</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../vnbert/temporal.html#transfer-the-encoder-to-survival-ranking">Transfer the encoder to survival ranking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../vnbert/temporal.html#compatibility">Compatibility</a></li>
+</ul>
+</li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
@@ -237,7 +244,7 @@
            <div itemprop="articleBody">
              
   <section id="rnbert-96m-v1-0">
-<h1>rnBERT 96M v1.0<a class="headerlink" href="#rnbert-96m-v1-0" title="Link to this heading"></a></h1>
+<span id="rnbert-96m-v10"></span><h1>rnBERT 96M v1.0<a class="headerlink" href="#rnbert-96m-v1-0" title="Link to this heading"></a></h1>
 <p><strong>Architecture:</strong> rnBERT (Ranked Normalised BERT) | <strong>Parameters:</strong> 96M | <strong>Application:</strong> Bulk RNA-seq</p>
 <section id="description">
 <h2>Description<a class="headerlink" href="#description" title="Link to this heading"></a></h2>
@@ -248,30 +255,30 @@
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">clinical_transformer</span><span class="w"> </span><span class="kn">import</span> <span class="n">rnBertPretrainedModel</span><span class="p">,</span> <span class="n">rnBertTokenizer</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 
-<span class="n">device</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">&quot;cuda:0&quot;</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="k">else</span> <span class="s2">&quot;cpu&quot;</span><span class="p">)</span>
+<span class="n">device</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"cuda:0"</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="k">else</span> <span class="s2">"cpu"</span><span class="p">)</span>
 
-<span class="n">model_name</span> <span class="o">=</span> <span class="s2">&quot;/path/to/models/bulkRNA_pancancer_rnBERT_96M_v1.0/&quot;</span>
+<span class="n">model_name</span> <span class="o">=</span> <span class="s2">"/path/to/models/bulkRNA_pancancer_rnBERT_96M_v1.0/"</span>
 <span class="n">tokenizer</span> <span class="o">=</span> <span class="n">rnBertTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="n">model_name</span><span class="p">)</span>
 <span class="n">model</span> <span class="o">=</span> <span class="n">rnBertPretrainedModel</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
-    <span class="n">model_name</span><span class="p">,</span> <span class="n">attn_implementation</span><span class="o">=</span><span class="s2">&quot;eager&quot;</span>
+    <span class="n">model_name</span><span class="p">,</span> <span class="n">attn_implementation</span><span class="o">=</span><span class="s2">"eager"</span>
 <span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
 
 <span class="n">sample_data</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">&quot;ENSG00000001167&quot;</span><span class="p">:</span> <span class="mf">5.6</span><span class="p">,</span>
-    <span class="s2">&quot;ENSG00000001460&quot;</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">,</span>
-    <span class="s2">&quot;ENSG00000001561&quot;</span><span class="p">:</span> <span class="mf">5.9</span><span class="p">,</span>
-    <span class="s2">&quot;ENSG00000001617&quot;</span><span class="p">:</span> <span class="mf">9.4</span><span class="p">,</span>
+    <span class="s2">"ENSG00000001167"</span><span class="p">:</span> <span class="mf">5.6</span><span class="p">,</span>
+    <span class="s2">"ENSG00000001460"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">,</span>
+    <span class="s2">"ENSG00000001561"</span><span class="p">:</span> <span class="mf">5.9</span><span class="p">,</span>
+    <span class="s2">"ENSG00000001617"</span><span class="p">:</span> <span class="mf">9.4</span><span class="p">,</span>
 <span class="p">}</span>
 
 <span class="n">processed_data</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="p">(</span>
-    <span class="p">[</span><span class="n">sample_data</span><span class="p">],</span> <span class="n">return_attention_mask</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">&quot;pt&quot;</span>
+    <span class="p">[</span><span class="n">sample_data</span><span class="p">],</span> <span class="n">return_attention_mask</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span>
 <span class="p">)</span>
 
 <span class="n">tokens</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span>
-    <span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="mi">2</span><span class="p">]]),</span> <span class="n">processed_data</span><span class="p">[</span><span class="s2">&quot;input_ids&quot;</span><span class="p">]],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span>
+    <span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="mi">2</span><span class="p">]]),</span> <span class="n">processed_data</span><span class="p">[</span><span class="s2">"input_ids"</span><span class="p">]],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span>
 <span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
 <span class="n">values</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span>
-    <span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">]]),</span> <span class="n">processed_data</span><span class="p">[</span><span class="s2">&quot;gene_values&quot;</span><span class="p">]],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span>
+    <span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">]]),</span> <span class="n">processed_data</span><span class="p">[</span><span class="s2">"gene_values"</span><span class="p">]],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span>
 <span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
 
 <span class="n">model</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>

@@ -30,6 +30,7 @@ Clinical Transformer is a framework for training and deploying transformer-based
    vnbert/training
    vnbert/release-model
    vnbert/inference
+   vnbert/temporal
 
 .. toctree::
    :maxdepth: 2

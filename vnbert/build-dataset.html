@@ -185,6 +185,13 @@
 <li class="toctree-l2"><a class="reference internal" href="inference.html#what-to-do-with-embeddings">What to Do with Embeddings</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="temporal.html">Longitudinal observations and survival ranking</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="temporal.html#represent-a-timeline">Represent a timeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="temporal.html#pretrain-with-masked-values">Pretrain with masked values</a></li>
+<li class="toctree-l2"><a class="reference internal" href="temporal.html#transfer-the-encoder-to-survival-ranking">Transfer the encoder to survival ranking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="temporal.html#compatibility">Compatibility</a></li>
+</ul>
+</li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
@@ -242,7 +249,7 @@
 <h1>Step 1: Build the Dataset<a class="headerlink" href="#step-1-build-the-dataset" title="Link to this heading"></a></h1>
 <p>vnBERT trains on an <strong>AnnData</strong> (<code class="docutils literal notranslate"><span class="pre">.h5ad</span></code>) sparse matrix where rows are samples and columns are token IDs. The <code class="docutils literal notranslate"><span class="pre">vnBertTokenizerTabular</span></code> tokenizer converts your raw tabular data into this format.</p>
 <section id="load-your-data">
-<h2>1.1 Load Your Data<a class="headerlink" href="#load-your-data" title="Link to this heading"></a></h2>
+<span id="11-load-your-data"></span><h2>1.1 Load Your Data<a class="headerlink" href="#load-your-data" title="Link to this heading"></a></h2>
 <p>Start from any tabular file — CSV, Excel, Parquet, or anything pandas can read:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -251,19 +258,19 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">clinical_transformer</span><span class="w"> </span><span class="kn">import</span> <span class="n">vnBertTokenizerTabular</span> <span class="k">as</span> <span class="n">TokenizerTabular</span>
 
 <span class="c1"># ── EDIT THESE for your dataset ──────────────────────────</span>
-<span class="n">model_id</span> <span class="o">=</span> <span class="s1">&#39;MyModel&#39;</span>
-<span class="n">DATA_PATH</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">&#39;data/</span><span class="si">{</span><span class="n">model_id</span><span class="si">}</span><span class="s1">/my_dataset.csv&#39;</span>
-<span class="n">TOKENIZER_SAVE_DIR</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">&#39;models/ssl/</span><span class="si">{</span><span class="n">model_id</span><span class="si">}</span><span class="s1">/tokenizer/&#39;</span>
-<span class="n">OUTPUT_PATH</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">&#39;data/</span><span class="si">{</span><span class="n">model_id</span><span class="si">}</span><span class="s1">/training_data.h5ad&#39;</span>
+<span class="n">model_id</span> <span class="o">=</span> <span class="s1">'MyModel'</span>
+<span class="n">DATA_PATH</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'data/</span><span class="si">{</span><span class="n">model_id</span><span class="si">}</span><span class="s1">/my_dataset.csv'</span>
+<span class="n">TOKENIZER_SAVE_DIR</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'models/ssl/</span><span class="si">{</span><span class="n">model_id</span><span class="si">}</span><span class="s1">/tokenizer/'</span>
+<span class="n">OUTPUT_PATH</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'data/</span><span class="si">{</span><span class="n">model_id</span><span class="si">}</span><span class="s1">/training_data.h5ad'</span>
 <span class="c1"># ─────────────────────────────────────────────────────────</span>
 
 <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">DATA_PATH</span><span class="p">)</span>   <span class="c1"># or pd.read_excel(), pd.read_parquet()</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;Loaded </span><span class="si">{</span><span class="n">df</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1"> samples x </span><span class="si">{</span><span class="n">df</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s1"> columns&#39;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Loaded </span><span class="si">{</span><span class="n">df</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1"> samples x </span><span class="si">{</span><span class="n">df</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s1"> columns'</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
 <section id="define-your-features">
-<h2>1.2 Define Your Features<a class="headerlink" href="#define-your-features" title="Link to this heading"></a></h2>
+<span id="12-define-your-features"></span><h2>1.2 Define Your Features<a class="headerlink" href="#define-your-features" title="Link to this heading"></a></h2>
 <p>Split your columns into three groups:</p>
 <dl class="simple myst">
 <dt>Categorical features</dt><dd><p>String or label columns the model should learn (e.g. diagnosis, treatment, sex).</p>
@@ -275,40 +282,40 @@
 </dl>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># ── EDIT THESE for your dataset ──────────────────────────</span>
 <span class="n">categorical_features</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="s1">&#39;Cancer_type&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;Drug_class&#39;</span><span class="p">,</span>
+    <span class="s1">'Cancer_type'</span><span class="p">,</span>
+    <span class="s1">'Drug_class'</span><span class="p">,</span>
 <span class="p">]</span>
 
 <span class="n">numerical_features</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="s1">&#39;Age&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;BMI&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;NLR&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;TMB&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;Sex&#39;</span><span class="p">,</span>
+    <span class="s1">'Age'</span><span class="p">,</span>
+    <span class="s1">'BMI'</span><span class="p">,</span>
+    <span class="s1">'NLR'</span><span class="p">,</span>
+    <span class="s1">'TMB'</span><span class="p">,</span>
+    <span class="s1">'Sex'</span><span class="p">,</span>
 <span class="p">]</span>
 
 <span class="n">label_columns</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="s1">&#39;SAMPLE_ID&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;OS_Event&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;OS_Months&#39;</span><span class="p">,</span>
+    <span class="s1">'SAMPLE_ID'</span><span class="p">,</span>
+    <span class="s1">'OS_Event'</span><span class="p">,</span>
+    <span class="s1">'OS_Months'</span><span class="p">,</span>
 <span class="p">]</span>
 <span class="c1"># ─────────────────────────────────────────────────────────</span>
 
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;Categorical: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">categorical_features</span><span class="p">)</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;Numerical:   </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">numerical_features</span><span class="p">)</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;Labels/meta: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">label_columns</span><span class="p">)</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Categorical: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">categorical_features</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Numerical:   </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">numerical_features</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Labels/meta: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">label_columns</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
 <section id="fit-and-save-the-tokenizer">
-<h2>1.3 Fit and Save the Tokenizer<a class="headerlink" href="#fit-and-save-the-tokenizer" title="Link to this heading"></a></h2>
+<span id="13-fit-and-save-the-tokenizer"></span><h2>1.3 Fit and Save the Tokenizer<a class="headerlink" href="#fit-and-save-the-tokenizer" title="Link to this heading"></a></h2>
 <p>The tokenizer learns two things during <code class="docutils literal notranslate"><span class="pre">.fit()</span></code>:</p>
 <ol class="arabic simple">
 <li><p>A <strong>vocabulary</strong> mapping each feature name to a unique token ID</p></li>
 <li><p>The <strong>min/max range</strong> for each numerical feature (used for normalisation)</p></li>
 </ol>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">feature_cols</span> <span class="o">=</span> <span class="n">categorical_features</span> <span class="o">+</span> <span class="n">numerical_features</span>
-<span class="n">samples</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">feature_cols</span><span class="p">]</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(</span><span class="n">orient</span><span class="o">=</span><span class="s1">&#39;records&#39;</span><span class="p">)</span>
+<span class="n">samples</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">feature_cols</span><span class="p">]</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(</span><span class="n">orient</span><span class="o">=</span><span class="s1">'records'</span><span class="p">)</span>
 
 <span class="n">tokenizer</span> <span class="o">=</span> <span class="n">TokenizerTabular</span><span class="p">()</span>
 <span class="n">tokenizer</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span>
@@ -326,7 +333,7 @@
 </div>
 </section>
 <section id="encode-and-inspect">
-<h2>1.4 Encode and Inspect<a class="headerlink" href="#encode-and-inspect" title="Link to this heading"></a></h2>
+<span id="14-encode-and-inspect"></span><h2>1.4 Encode and Inspect<a class="headerlink" href="#encode-and-inspect" title="Link to this heading"></a></h2>
 <p>Encode all samples. The tokenizer returns:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">input_ids</span></code>: the token ID for each feature</p></li>
@@ -345,13 +352,13 @@
 <span class="n">sample_enc</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="o">.</span><span class="n">encode_sample</span><span class="p">(</span><span class="n">sample_raw</span><span class="p">,</span> <span class="n">return_minmax_values</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
 <span class="n">rows_example</span> <span class="o">=</span> <span class="p">[]</span>
-<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">tid</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">sample_enc</span><span class="p">[</span><span class="s1">&#39;input_ids&#39;</span><span class="p">]):</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">tid</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">sample_enc</span><span class="p">[</span><span class="s1">'input_ids'</span><span class="p">]):</span>
     <span class="n">feat</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="o">.</span><span class="n">convert_ids_to_tokens</span><span class="p">(</span><span class="n">tid</span><span class="p">)</span>
     <span class="n">rows_example</span><span class="o">.</span><span class="n">append</span><span class="p">({</span>
-        <span class="s1">&#39;feature&#39;</span><span class="p">:</span> <span class="n">feat</span><span class="p">,</span>
-        <span class="s1">&#39;token_id&#39;</span><span class="p">:</span> <span class="n">tid</span><span class="p">,</span>
-        <span class="s1">&#39;raw_value&#39;</span><span class="p">:</span> <span class="n">sample_raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">feat</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
-        <span class="s1">&#39;minmax_encoded&#39;</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">sample_enc</span><span class="p">[</span><span class="s1">&#39;minmax_values&#39;</span><span class="p">][</span><span class="n">i</span><span class="p">],</span> <span class="mi">4</span><span class="p">),</span>
+        <span class="s1">'feature'</span><span class="p">:</span> <span class="n">feat</span><span class="p">,</span>
+        <span class="s1">'token_id'</span><span class="p">:</span> <span class="n">tid</span><span class="p">,</span>
+        <span class="s1">'raw_value'</span><span class="p">:</span> <span class="n">sample_raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">feat</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
+        <span class="s1">'minmax_encoded'</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">sample_enc</span><span class="p">[</span><span class="s1">'minmax_values'</span><span class="p">][</span><span class="n">i</span><span class="p">],</span> <span class="mi">4</span><span class="p">),</span>
     <span class="p">})</span>
 
 <span class="n">example_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows_example</span><span class="p">)</span>
@@ -361,10 +368,10 @@
 <p>Verify that each feature maps to a unique token ID and that values are normalised between 0 and 1 before moving on.</p>
 </section>
 <section id="build-the-sparse-anndata-matrix">
-<h2>1.5 Build the Sparse AnnData Matrix<a class="headerlink" href="#build-the-sparse-anndata-matrix" title="Link to this heading"></a></h2>
+<span id="15-build-the-sparse-anndata-matrix"></span><h2>1.5 Build the Sparse AnnData Matrix<a class="headerlink" href="#build-the-sparse-anndata-matrix" title="Link to this heading"></a></h2>
 <p>Each sample becomes a sparse row where column indices are token IDs and values are the minmax-encoded numbers:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">cols</span> <span class="o">=</span> <span class="n">encoded</span><span class="p">[</span><span class="s1">&#39;input_ids&#39;</span><span class="p">]</span>
-<span class="n">values</span> <span class="o">=</span> <span class="n">encoded</span><span class="p">[</span><span class="s1">&#39;minmax_values&#39;</span><span class="p">]</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">cols</span> <span class="o">=</span> <span class="n">encoded</span><span class="p">[</span><span class="s1">'input_ids'</span><span class="p">]</span>
+<span class="n">values</span> <span class="o">=</span> <span class="n">encoded</span><span class="p">[</span><span class="s1">'minmax_values'</span><span class="p">]</span>
 
 <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
 <span class="k">for</span> <span class="n">ix</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
@@ -382,7 +389,7 @@
 <span class="n">adata</span> <span class="o">=</span> <span class="n">anndata</span><span class="o">.</span><span class="n">AnnData</span><span class="p">(</span><span class="n">X</span><span class="o">=</span><span class="n">sparse_matrix</span><span class="o">.</span><span class="n">tocsr</span><span class="p">())</span>
 
 <span class="c1"># Attach metadata</span>
-<span class="n">adata</span><span class="o">.</span><span class="n">obs</span><span class="o">.</span><span class="n">index</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">&#39;SAMPLE_ID&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span><span class="o">.</span><span class="n">values</span>
+<span class="n">adata</span><span class="o">.</span><span class="n">obs</span><span class="o">.</span><span class="n">index</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s1">'SAMPLE_ID'</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span><span class="o">.</span><span class="n">values</span>
 <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="n">label_columns</span><span class="p">:</span>
     <span class="n">adata</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="n">col</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
 
@@ -391,17 +398,17 @@
 </div>
 </section>
 <section id="save-and-verify">
-<h2>1.6 Save and Verify<a class="headerlink" href="#save-and-verify" title="Link to this heading"></a></h2>
+<span id="16-save-and-verify"></span><h2>1.6 Save and Verify<a class="headerlink" href="#save-and-verify" title="Link to this heading"></a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">OUTPUT_PATH</span><span class="p">),</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">adata</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">OUTPUT_PATH</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;Saved to </span><span class="si">{</span><span class="n">OUTPUT_PATH</span><span class="si">}</span><span class="s1">  |  Shape: </span><span class="si">{</span><span class="n">adata</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Saved to </span><span class="si">{</span><span class="n">OUTPUT_PATH</span><span class="si">}</span><span class="s1">  |  Shape: </span><span class="si">{</span><span class="n">adata</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
 <span class="c1"># Sanity check</span>
 <span class="n">adata2</span> <span class="o">=</span> <span class="n">anndata</span><span class="o">.</span><span class="n">read_h5ad</span><span class="p">(</span><span class="n">OUTPUT_PATH</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;Reloaded shape: </span><span class="si">{</span><span class="n">adata2</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;Non-zero entries (sample 0): </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">adata2</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">X</span><span class="o">.</span><span class="n">toarray</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;Obs columns: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">adata2</span><span class="o">.</span><span class="n">obs</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Reloaded shape: </span><span class="si">{</span><span class="n">adata2</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Non-zero entries (sample 0): </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">adata2</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">X</span><span class="o">.</span><span class="n">toarray</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Obs columns: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">adata2</span><span class="o">.</span><span class="n">obs</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 </pre></div>
 </div>
 <div class="admonition tip">

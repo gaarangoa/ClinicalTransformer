@@ -185,6 +185,13 @@
 <li class="toctree-l2"><a class="reference internal" href="../vnbert/inference.html#what-to-do-with-embeddings">What to Do with Embeddings</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="../vnbert/temporal.html">Longitudinal observations and survival ranking</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../vnbert/temporal.html#represent-a-timeline">Represent a timeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../vnbert/temporal.html#pretrain-with-masked-values">Pretrain with masked values</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../vnbert/temporal.html#transfer-the-encoder-to-survival-ranking">Transfer the encoder to survival ranking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../vnbert/temporal.html#compatibility">Compatibility</a></li>
+</ul>
+</li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
@@ -244,7 +251,7 @@
 <section id="the-training-script">
 <h2>The Training Script<a class="headerlink" href="#the-training-script" title="Link to this heading"></a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;HDF5_USE_FILE_LOCKING&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;FALSE&quot;</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"HDF5_USE_FILE_LOCKING"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"FALSE"</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">yaml</span>
@@ -265,7 +272,7 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">pipeline</span><span class="p">():</span>
     <span class="n">config_file</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
-    <span class="n">config_</span> <span class="o">=</span> <span class="n">yaml</span><span class="o">.</span><span class="n">safe_load</span><span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="n">config_file</span><span class="p">,</span> <span class="s2">&quot;r&quot;</span><span class="p">))</span>
+    <span class="n">config_</span> <span class="o">=</span> <span class="n">yaml</span><span class="o">.</span><span class="n">safe_load</span><span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="n">config_file</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">))</span>
     <span class="n">config</span> <span class="o">=</span> <span class="n">Config</span><span class="p">(</span><span class="n">config_</span><span class="p">)</span>
 
     <span class="c1"># Global settings</span>
@@ -274,17 +281,17 @@
         <span class="n">config</span><span class="o">.</span><span class="n">experiment</span><span class="o">.</span><span class="n">set_float32_matmul_precision</span>
     <span class="p">)</span>
     <span class="n">config</span><span class="o">.</span><span class="n">experiment</span><span class="o">.</span><span class="n">output_dir</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">experiment</span><span class="o">.</span><span class="n">save_dir</span><span class="si">}</span><span class="s2">/&quot;</span>
-        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">experiment</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">/&quot;</span>
-        <span class="sa">f</span><span class="s2">&quot;version_</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">experiment</span><span class="o">.</span><span class="n">version</span><span class="si">}</span><span class="s2">/&quot;</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">experiment</span><span class="o">.</span><span class="n">save_dir</span><span class="si">}</span><span class="s2">/"</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">experiment</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">/"</span>
+        <span class="sa">f</span><span class="s2">"version_</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">experiment</span><span class="o">.</span><span class="n">version</span><span class="si">}</span><span class="s2">/"</span>
     <span class="p">)</span>
     <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">experiment</span><span class="o">.</span><span class="n">output_dir</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
     <span class="n">yaml</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span>
         <span class="n">config_</span><span class="p">,</span>
         <span class="nb">open</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">experiment</span><span class="o">.</span><span class="n">output_dir</span><span class="si">}</span><span class="s2">/experiment_</span><span class="si">{</span><span class="n">config_file</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;/&#39;</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;w&quot;</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">experiment</span><span class="o">.</span><span class="n">output_dir</span><span class="si">}</span><span class="s2">/experiment_</span><span class="si">{</span><span class="n">config_file</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'/'</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="s2">"w"</span><span class="p">,</span>
         <span class="p">),</span>
     <span class="p">)</span>
 
@@ -295,9 +302,9 @@
     <span class="p">)</span>
 
     <span class="n">checkpoint_callback</span> <span class="o">=</span> <span class="n">ModelCheckpoint</span><span class="p">(</span>
-        <span class="n">dirpath</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">experiment</span><span class="o">.</span><span class="n">output_dir</span><span class="si">}</span><span class="s2">/models/&quot;</span><span class="p">,</span>
-        <span class="n">filename</span><span class="o">=</span><span class="s2">&quot;</span><span class="si">{epoch}</span><span class="s2">&quot;</span><span class="p">,</span>
-        <span class="n">monitor</span><span class="o">=</span><span class="s2">&quot;epoch&quot;</span><span class="p">,</span>
+        <span class="n">dirpath</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">experiment</span><span class="o">.</span><span class="n">output_dir</span><span class="si">}</span><span class="s2">/models/"</span><span class="p">,</span>
+        <span class="n">filename</span><span class="o">=</span><span class="s2">"</span><span class="si">{epoch}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="n">monitor</span><span class="o">=</span><span class="s2">"epoch"</span><span class="p">,</span>
         <span class="n">save_top_k</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span>
         <span class="n">save_weights_only</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
         <span class="n">every_n_epochs</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">trainer</span><span class="o">.</span><span class="n">save_every_n_epochs</span><span class="p">,</span>
@@ -319,15 +326,15 @@
     <span class="n">model_config</span> <span class="o">=</span> <span class="n">BertConfig</span><span class="p">(</span><span class="o">**</span><span class="n">config</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">)</span>
     <span class="n">model</span> <span class="o">=</span> <span class="n">LightningTrainerModel</span><span class="p">(</span><span class="n">model_config</span><span class="p">)</span>
     <span class="n">model_config</span><span class="o">.</span><span class="n">to_json_file</span><span class="p">(</span>
-        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">experiment</span><span class="o">.</span><span class="n">output_dir</span><span class="si">}</span><span class="s2">/model_config.json&quot;</span>
+        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">experiment</span><span class="o">.</span><span class="n">output_dir</span><span class="si">}</span><span class="s2">/model_config.json"</span>
     <span class="p">)</span>
 
-    <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">trainer</span><span class="o">.</span><span class="n">strategy</span><span class="p">[</span><span class="s2">&quot;name&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;deepspeed&quot;</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">trainer</span><span class="o">.</span><span class="n">strategy</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"deepspeed"</span><span class="p">:</span>
         <span class="n">ds_strategy</span> <span class="o">=</span> <span class="n">DeepSpeedStrategy</span><span class="p">(</span>
             <span class="o">**</span><span class="n">config</span><span class="o">.</span><span class="n">trainer</span><span class="o">.</span><span class="n">strategy</span><span class="o">.</span><span class="n">params</span><span class="o">.</span><span class="vm">__dict__</span>
         <span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">ds_strategy</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">trainer</span><span class="o">.</span><span class="n">strategy</span><span class="p">[</span><span class="s2">&quot;name&quot;</span><span class="p">]</span>
+        <span class="n">ds_strategy</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">trainer</span><span class="o">.</span><span class="n">strategy</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span>
 
     <span class="n">trainer</span> <span class="o">=</span> <span class="n">Trainer</span><span class="p">(</span>
         <span class="n">log_every_n_steps</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">trainer</span><span class="o">.</span><span class="n">log_every_n_steps</span><span class="p">,</span>
@@ -351,7 +358,7 @@
     <span class="p">)</span>
 
 
-<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">pipeline</span><span class="p">()</span>
 </pre></div>
 </div>
@@ -389,8 +396,8 @@ torchrun<span class="w"> </span>--nproc_per_node<span class="o">=</span><span cl
 <section id="monitoring-training">
 <h2>Monitoring Training<a class="headerlink" href="#monitoring-training" title="Link to this heading"></a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-<span class="n">metrics</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s1">&#39;&lt;save_dir&gt;/&lt;name&gt;/version_&lt;version&gt;/metrics.csv&#39;</span><span class="p">)</span>
-<span class="n">metrics</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="s1">&#39;step&#39;</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s1">&#39;train_loss&#39;</span><span class="p">)</span>
+<span class="n">metrics</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s1">'&lt;save_dir&gt;/&lt;name&gt;/version_&lt;version&gt;/metrics.csv'</span><span class="p">)</span>
+<span class="n">metrics</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="s1">'step'</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s1">'train_loss'</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>

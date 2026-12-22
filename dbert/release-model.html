@@ -185,6 +185,13 @@
 <li class="toctree-l2"><a class="reference internal" href="../vnbert/inference.html#what-to-do-with-embeddings">What to Do with Embeddings</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="../vnbert/temporal.html">Longitudinal observations and survival ranking</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../vnbert/temporal.html#represent-a-timeline">Represent a timeline</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../vnbert/temporal.html#pretrain-with-masked-values">Pretrain with masked values</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../vnbert/temporal.html#transfer-the-encoder-to-survival-ranking">Transfer the encoder to survival ranking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../vnbert/temporal.html#compatibility">Compatibility</a></li>
+</ul>
+</li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul>
@@ -258,9 +265,9 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">clinical_transformer.dbert.modeling</span><span class="w"> </span><span class="kn">import</span> <span class="n">LightningTrainerModel</span>
 
 <span class="c1"># ── EDIT THESE ───────────────────────────────────────────</span>
-<span class="n">model_path</span> <span class="o">=</span> <span class="s2">&quot;path/to/model_hub&quot;</span>       <span class="c1"># Where the final model will be saved</span>
-<span class="n">path</span> <span class="o">=</span> <span class="s2">&quot;path/to/models/ssl&quot;</span>            <span class="c1"># save_dir from config.yaml</span>
-<span class="n">fm_name</span> <span class="o">=</span> <span class="s2">&quot;My_FM_NAME&quot;</span>                 <span class="c1"># experiment.name from config.yaml</span>
+<span class="n">model_path</span> <span class="o">=</span> <span class="s2">"path/to/model_hub"</span>       <span class="c1"># Where the final model will be saved</span>
+<span class="n">path</span> <span class="o">=</span> <span class="s2">"path/to/models/ssl"</span>            <span class="c1"># save_dir from config.yaml</span>
+<span class="n">fm_name</span> <span class="o">=</span> <span class="s2">"My_FM_NAME"</span>                 <span class="c1"># experiment.name from config.yaml</span>
 <span class="n">epoch</span> <span class="o">=</span> <span class="mi">1000</span>                           <span class="c1"># Epoch checkpoint to release</span>
 <span class="n">version</span> <span class="o">=</span> <span class="mi">1</span>                            <span class="c1"># experiment.version from config.yaml</span>
 <span class="c1"># ─────────────────────────────────────────────────────────</span>
@@ -274,8 +281,8 @@
 <span class="p">)</span>
 
 <span class="n">convert_zero_checkpoint_to_fp32_state_dict</span><span class="p">(</span>
-    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">fm_name</span><span class="si">}</span><span class="s2">/version_</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">/models/epoch=</span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2">.ckpt&quot;</span><span class="p">,</span>
-    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">fm_name</span><span class="si">}</span><span class="s2">/version_</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">/models/epoch=</span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2">.ckpt/lightning_model.pt&quot;</span><span class="p">,</span>
+    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">fm_name</span><span class="si">}</span><span class="s2">/version_</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">/models/epoch=</span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2">.ckpt"</span><span class="p">,</span>
+    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">fm_name</span><span class="si">}</span><span class="s2">/version_</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">/models/epoch=</span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2">.ckpt/lightning_model.pt"</span><span class="p">,</span>
 <span class="p">)</span>
 </pre></div>
 </div>
@@ -283,27 +290,27 @@
 <section id="load-and-save-as-huggingface-model">
 <h3>Load and Save as HuggingFace Model<a class="headerlink" href="#load-and-save-as-huggingface-model" title="Link to this heading"></a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model_config</span> <span class="o">=</span> <span class="n">BertConfig</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
-    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">fm_name</span><span class="si">}</span><span class="s2">/version_</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">/model_config.json&quot;</span>
+    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">fm_name</span><span class="si">}</span><span class="s2">/version_</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">/model_config.json"</span>
 <span class="p">)</span>
 
 <span class="n">model</span> <span class="o">=</span> <span class="n">LightningTrainerModel</span><span class="o">.</span><span class="n">load_from_checkpoint</span><span class="p">(</span>
-    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">fm_name</span><span class="si">}</span><span class="s2">/version_</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">/models/epoch=</span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2">.ckpt/lightning_model.pt&quot;</span><span class="p">,</span>
+    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">fm_name</span><span class="si">}</span><span class="s2">/version_</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">/models/epoch=</span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2">.ckpt/lightning_model.pt"</span><span class="p">,</span>
     <span class="n">config</span><span class="o">=</span><span class="n">model_config</span><span class="p">,</span>
 <span class="p">)</span>
 
 <span class="n">total_params</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">numel</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">model</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">())</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Total parameters: </span><span class="si">{</span><span class="n">total_params</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Total parameters: </span><span class="si">{</span><span class="n">total_params</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
 <span class="c1"># Save model weights in HuggingFace format</span>
-<span class="n">model</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">save_pretrained</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">model_path</span><span class="si">}</span><span class="s2">/&quot;</span><span class="p">)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">save_pretrained</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">model_path</span><span class="si">}</span><span class="s2">/"</span><span class="p">)</span>
 
 <span class="c1"># Save tokenizer alongside the model</span>
 <span class="n">tokenizer</span> <span class="o">=</span> <span class="n">dBertTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
-    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">fm_name</span><span class="si">}</span><span class="s2">/tokenizer&quot;</span>
+    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">fm_name</span><span class="si">}</span><span class="s2">/tokenizer"</span>
 <span class="p">)</span>
-<span class="n">tokenizer</span><span class="o">.</span><span class="n">save_pretrained</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">model_path</span><span class="si">}</span><span class="s2">/&quot;</span><span class="p">)</span>
+<span class="n">tokenizer</span><span class="o">.</span><span class="n">save_pretrained</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">model_path</span><span class="si">}</span><span class="s2">/"</span><span class="p">)</span>
 
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Model released to: </span><span class="si">{</span><span class="n">model_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Model released to: </span><span class="si">{</span><span class="n">model_path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
