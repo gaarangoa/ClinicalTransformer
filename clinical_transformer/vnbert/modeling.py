@@ -197,11 +197,16 @@ class nBERTPretrainedModel(BertPreTrainedModel):
                 output_attentions=output_attentions
             )
 
-            if output_attentions:
-                hidden_state, attention_weights = layer_outputs
-                all_attentions = all_attentions + (attention_weights,)
+            # BertLayer returns a tuple in Transformers 4 and a tensor in 5.
+            # Indexing a tensor here would broadcast patient zero to the batch.
+            if torch.is_tensor(layer_outputs):
+                hidden_state = layer_outputs
+                # Tensor-only layers do not return per-layer attention weights.
+                all_attentions = None
             else:
                 hidden_state = layer_outputs[0]
+                if output_attentions:
+                    all_attentions += (layer_outputs[1],)
 
             # Zero out padding positions
             hidden_state = padding_expanded * hidden_state
