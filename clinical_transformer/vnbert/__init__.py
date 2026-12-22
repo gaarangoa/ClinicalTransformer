@@ -11,6 +11,7 @@ Quick start::
     )
 """
 
+from clinical_transformer.vnbert.temporal import TemporalCollator
 from clinical_transformer.vnbert.modeling import (
     nBERTPretrainedModel as vnBertPretrainedModel,
     nBertPretrainedModelForMaskingValuePrediction as vnBertPretrainedModelForMVP,
@@ -26,6 +27,7 @@ from clinical_transformer.vnbert.dataset import (
 )
 
 __all__ = [
+    "TemporalCollator",
     "vnBertPretrainedModel",
     "vnBertPretrainedModelForMVP",
     "LightningTrainerModel",
